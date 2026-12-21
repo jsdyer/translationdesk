@@ -16,6 +16,12 @@ An engine failure or cancellation preserves the previous complete translation. P
 
 Browser models download only after **Prepare / download language pair** is selected. Preparation has a three-minute limit and may be cancelled. Text is not included in model preparation. The browser manages its own model storage. On-device translation uses the browser's implementation; this app does not silently substitute a remote API.
 
+## Edit a passage locally
+
+In an empty workspace, **Try a bilingual draft** loads three English and French paragraphs without contacting a server or preparing a language pack. **Review** moves to paired paragraphs. Choose **Edit** to revise a translation next to the original, then **Apply edit** or **Discard**. Use **Add** to supply the next missing translation in order. Equal counts do not guarantee alignment. To split, merge or reorder paragraphs, use the draft fields.
+
+Edits immediately update glossary checks and the text, CSV and project exports. A manual edit after machine translation is marked in the project. Download a copy before translating again or closing the tab.
+
 ## Expand or customize
 
 Edit `web/config.json`:

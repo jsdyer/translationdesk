@@ -10,3 +10,30 @@ export function readProject(data,max=12000){if(!data||data.schema!=='coolcode.tr
 export function csv(rows){const quote=value=>{let s=String(value??'');if(/^[=+@\t\r-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};return '\uFEFF'+[['Paragraph','Source','Translation'],...rows.map(x=>[x.number,x.source,x.target])].map(row=>row.map(quote).join(',')).join('\r\n');}
 export async function translateParagraphs(parts,translate,onProgress=()=>{}){const result=[];for(let i=0;i<parts.length;i++){const text=await translate(parts[i]);if(typeof text!=='string'||!text.trim())throw Error('The engine returned an empty translation.');result.push(text.trim());onProgress(i+1,parts.length);}return result.join('\n\n');}
 export async function libreTranslate(base,{q,source,target,apiKey='',signal},fetcher=globalThis.fetch){const response=await fetcher(`${endpoint(base)}/translate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,source:language(source),target:language(target),format:'text',...(apiKey?{api_key:apiKey}:{})}),credentials:'omit',referrerPolicy:'no-referrer',signal});if(!response.ok)throw Error(`Your server returned HTTP ${response.status}. Check its access limits, language support and CORS settings.`);const data=await response.json();if(typeof data.translatedText!=='string'||data.translatedText.length>60000)throw Error('Your server returned an unrecognized translation.');return data.translatedText;}
+
+// Paragraph order is the key used by the review table and CSV. Keep line
+// breaks in neighbouring passages, even when multiple passages are identical.
+export function reviseParagraph(text, number, replacement, max) {
+  const next = replacement.replace(/\r\n?/g,'\n').trim();
+  if (!next || paragraphs(next).length !== 1) {
+    throw Error('Enter one paragraph without a blank line.');
+  }
+  const parts = text.replace(/\r\n?/g,'\n').split(/(\n[\t ]*\n+)/);
+  let count = 0;
+  let found = false;
+  for (let i=0; i<parts.length; i+=2) {
+    const entry = parts[i];
+    if (!entry.trim() || ++count !== number) continue;
+    const start = entry.length - entry.trimStart().length;
+    parts[i] = entry.slice(0,start) + next + entry.slice(entry.trimEnd().length);
+    found = true;
+    break;
+  }
+  let result = parts.join('');
+  if (!found) {
+    if (number !== count + 1) throw Error('Add missing translations in order.');
+    result = count ? result.trimEnd() + '\n\n' + next : next;
+  }
+  if (result.length > max) throw Error('This edit exceeds the translation character limit.');
+  return result;
+}

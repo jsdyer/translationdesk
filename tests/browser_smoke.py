@@ -25,6 +25,12 @@ def main():
     page.locator('#translate').click();expect(page.locator('#status')).to_contain_text('Translation ready')
     assert page.locator('#target').input_value()=='Reviewed: First passage.\n\nReviewed: Second passage.'
     assert page.locator('.pair').count()==2
+    page.locator('[data-paragraph="2"]').click()
+    expect(page.locator('#edit-source')).to_have_text('Second passage.')
+    page.locator('#edit-target').fill('Deuxième paragraphe.')
+    page.locator('#edit-form button[type=submit]').click()
+    expect(page.locator('#target')).to_have_value('Reviewed: First passage.\n\nDeuxième paragraphe.')
+    expect(page.locator('#provenance')).to_contain_text('Text edited')
     previous=page.locator('#target').input_value();page.locator('#source').fill('FAIL');page.locator('#translate').click()
     expect(page.locator('#status')).to_contain_text('previous translation is unchanged')
     assert page.locator('#target').input_value()==previous
@@ -41,6 +47,15 @@ def main():
     page.screenshot(path=str(screenshots/'desktop.png'),full_page=True)
     page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     page.screenshot(path=str(screenshots/'mobile.png'),full_page=True)
+    page.locator('#clear').click()
+    page.locator('#sample').click()
+    expect(page.locator('#pair-count')).to_have_text('3 of 3 paired')
+    page.locator('[data-paragraph="1"]').click()
+    page.locator('#edit-target').fill('Bonjour\n\nmonde')
+    page.locator('#edit-form button[type=submit]').click()
+    expect(page.locator('#edit-error')).to_contain_text('one paragraph')
+    page.locator('#discard').click()
+    assert page.locator('#target').input_value().startswith('Bonjour !')
     assert not errors,errors
     browser.close()
   finally:server.shutdown()
